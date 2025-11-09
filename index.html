@@ -285,19 +285,51 @@
             border: 1px solid #ddd;
         }
 
+        /* 手机端优化 */
         @media (max-width: 768px) {
             .container {
                 padding: 15px;
             }
 
+            h1 {
+                font-size: 1.5em;
+            }
+
             .stats-table {
-                font-size: 12px;
+                font-size: 11px;
+            }
+
+            /* 隐藏百分比列 */
+            .hide-on-mobile {
+                display: none !important;
             }
 
             .dice-btn {
                 padding: 10px 14px;
                 font-size: 14px;
                 min-width: 42px;
+            }
+
+            /* 底部说明文档默认折叠 */
+            .legend-details {
+                display: none;
+            }
+
+            .legend-details.show {
+                display: block;
+            }
+
+            .legend-toggle {
+                display: inline-block;
+                cursor: pointer;
+                color: #1e3c72;
+                font-weight: bold;
+                margin-left: 10px;
+                user-select: none;
+            }
+
+            .number-cell {
+                font-size: 16px !important;
             }
         }
     </style>
@@ -346,9 +378,9 @@
                         <th>实际出现</th>
                         <th>理论应出现</th>
                         <th>偏差</th>
-                        <th class="secondary-text">理论概率</th>
-                        <th class="secondary-text">实际概率</th>
-                        <th class="secondary-text">概率偏差</th>
+                        <th class="secondary-text hide-on-mobile">理论概率</th>
+                        <th class="secondary-text hide-on-mobile">实际概率</th>
+                        <th class="secondary-text hide-on-mobile">概率偏差</th>
                     </tr>
                 </thead>
                 <tbody id="statsTableBody">
@@ -357,7 +389,10 @@
         </div>
 
         <div class="legend">
-            <h3>📊 统计显著性说明（基于标准差的置信区间）</h3>
+            <h3>
+                📊 统计显著性说明（基于标准差的置信区间）
+                <span class="legend-toggle" onclick="toggleLegendDetails()" style="display: none;">[ 展开详情 ]</span>
+            </h3>
             <div class="legend-items">
                 <div class="legend-item">
                     <div class="legend-color sig-normal"></div>
@@ -373,6 +408,7 @@
                 </div>
             </div>
 
+            <div class="legend-details">
             <div style="margin-top: 15px; padding: 12px; background: white; border-left: 4px solid #1e3c72; font-size: 0.88em; line-height: 1.6;">
                 <h4 style="margin-bottom: 8px; color: #1e3c72; font-size: 1em;">📖 统计学原理速查</h4>
                 <p style="margin-bottom: 8px; color: #333;">
@@ -411,6 +447,7 @@
             <p style="margin-top: 12px; color: #666; font-size: 0.85em; padding: 8px; background: #fff3cd; border-radius: 4px;">
                 💡 <strong>使用建议</strong>：至少投掷100次后统计数据才有参考意义，超过300次更可靠。投掷次数越多，统计检验越准确。
             </p>
+            </div>
         </div>
     </div>
 
@@ -579,16 +616,16 @@
                 row.className = `sig-${sigLevel}`;
                 row.innerHTML = `
                     <td class="number-cell">${num}</td>
-                    <td>每${Math.round(1/prob)}次出1次</td>
+                    <td>${Math.round(1/prob)}</td>
                     <td><strong>${actualCount}</strong></td>
                     <td>${Math.round(expectedCount)}</td>
                     <td class="${advice.class}">
                         ${deviation > 0 ? '+' : ''}${deviation.toFixed(0)}<br>
                         <strong>${advice.icon} ${advice.text}</strong>
                     </td>
-                    <td class="secondary-text">${theoreticalProb.toFixed(2)}%</td>
-                    <td class="secondary-text">${actualProb.toFixed(2)}%</td>
-                    <td class="secondary-text ${probDeviation > 0 ? 'deviation-up' : probDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
+                    <td class="secondary-text hide-on-mobile">${theoreticalProb.toFixed(2)}%</td>
+                    <td class="secondary-text hide-on-mobile">${actualProb.toFixed(2)}%</td>
+                    <td class="secondary-text hide-on-mobile ${probDeviation > 0 ? 'deviation-up' : probDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
                         ${probDeviation > 0 ? '+' : ''}${probDeviation.toFixed(2)}%
                     </td>
                 `;
@@ -616,16 +653,16 @@
                 hardRow.className = `hard-row sig-${hardSigLevel}`;
                 hardRow.innerHTML = `
                     <td class="number-cell">Hard ${num}</td>
-                    <td>每${Math.round(1/HARD_PROBABILITY)}次出1次</td>
+                    <td>${Math.round(1/HARD_PROBABILITY)}</td>
                     <td><strong>${hardActual}</strong></td>
                     <td>${Math.round(hardExpected)}</td>
                     <td class="${hardAdvice.class}">
                         ${hardDeviation > 0 ? '+' : ''}${hardDeviation.toFixed(0)}<br>
                         <strong>${hardAdvice.icon} ${hardAdvice.text}</strong>
                     </td>
-                    <td class="secondary-text">${hardTheoreticalProb.toFixed(2)}%</td>
-                    <td class="secondary-text">${hardActualProb.toFixed(2)}%</td>
-                    <td class="secondary-text ${hardProbDeviation > 0 ? 'deviation-up' : hardProbDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
+                    <td class="secondary-text hide-on-mobile">${hardTheoreticalProb.toFixed(2)}%</td>
+                    <td class="secondary-text hide-on-mobile">${hardActualProb.toFixed(2)}%</td>
+                    <td class="secondary-text hide-on-mobile ${hardProbDeviation > 0 ? 'deviation-up' : hardProbDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
                         ${hardProbDeviation > 0 ? '+' : ''}${hardProbDeviation.toFixed(2)}%
                     </td>
                 `;
@@ -643,9 +680,31 @@
             }
         }
 
+        // 切换详细说明显示
+        function toggleLegendDetails() {
+            const details = document.querySelector('.legend-details');
+            const toggle = document.querySelector('.legend-toggle');
+
+            if (details.classList.contains('show')) {
+                details.classList.remove('show');
+                toggle.textContent = '[ 展开详情 ]';
+            } else {
+                details.classList.add('show');
+                toggle.textContent = '[ 收起详情 ]';
+            }
+        }
+
         // 页面加载时初始化
         window.onload = function() {
             loadStats();
+
+            // 在手机端显示折叠按钮
+            if (window.innerWidth <= 768) {
+                const toggle = document.querySelector('.legend-toggle');
+                if (toggle) {
+                    toggle.style.display = 'inline-block';
+                }
+            }
         };
     </script>
 </body>
