@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>花旗骰统计工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .roll-count {
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 20px;
+        }
+
+        .dice-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .dice-btn {
+            padding: 12px 18px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #1e3c72;
+            background: white;
+            color: #1e3c72;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 50px;
+        }
+
+        .dice-btn:hover {
+            background: #1e3c72;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .dice-btn:active {
+            transform: translateY(0);
+        }
+
+        .hard-way-prompt {
+            text-align: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .hard-way-prompt.show {
+            display: block;
+        }
+
+        .hard-way-prompt p {
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .hard-way-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .hard-btn {
+            padding: 10px 25px;
+            font-size: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .hard-yes {
+            background: #28a745;
+            color: white;
+        }
+
+        .hard-yes:hover {
+            background: #218838;
+        }
+
+        .hard-no {
+            background: #6c757d;
+            color: white;
+        }
+
+        .hard-no:hover {
+            background: #5a6268;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .reset-btn {
+            padding: 10px 20px;
+            font-size: 14px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #c82333;
+        }
+
+        .stats-table-container {
+            overflow-x: auto;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .stats-table th {
+            background: #1e3c72;
+            color: white;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: bold;
+            border: 1px solid #ddd;
+        }
+
+        .stats-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        .stats-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .stats-table tr:hover {
+            background: #e9ecef;
+        }
+
+        .number-cell {
+            font-weight: bold;
+            font-size: 18px;
+            color: #1e3c72;
+        }
+
+        .hard-row {
+            background: #f0f0f0 !important;
+        }
+
+        .hard-row:hover {
+            background: #e0e0e0 !important;
+        }
+
+        .hard-row .number-cell {
+            padding-left: 30px;
+            text-align: left;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .secondary-text {
+            color: #6c757d;
+            font-size: 0.85em;
+        }
+
+        .deviation-up {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .deviation-down {
+            color: #007bff;
+            font-weight: bold;
+        }
+
+        .deviation-neutral {
+            color: #6c757d;
+        }
+
+        /* 统计显著性颜色标记 */
+        .sig-normal {
+            background-color: #d4edda !important;
+        }
+
+        .sig-warning {
+            background-color: #fff3cd !important;
+        }
+
+        .sig-danger {
+            background-color: #f8d7da !important;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .legend h3 {
+            margin-bottom: 10px;
+            color: #1e3c72;
+            font-size: 1em;
+        }
+
+        .legend-items {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .stats-table {
+                font-size: 12px;
+            }
+
+            .dice-btn {
+                padding: 10px 14px;
+                font-size: 14px;
+                min-width: 42px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 花旗骰统计工具</h1>
+        <p class="subtitle">Craps Statistics Tracker</p>
+
+        <div class="controls">
+            <div class="roll-count">当前总投掷次数: <span id="totalRolls">0</span> 次</div>
+
+            <div class="dice-buttons">
+                <button class="dice-btn" onclick="handleDiceClick(2)">2</button>
+                <button class="dice-btn" onclick="handleDiceClick(3)">3</button>
+                <button class="dice-btn" onclick="handleDiceClick(4)">4</button>
+                <button class="dice-btn" onclick="handleDiceClick(5)">5</button>
+                <button class="dice-btn" onclick="handleDiceClick(6)">6</button>
+                <button class="dice-btn" onclick="handleDiceClick(7)">7</button>
+                <button class="dice-btn" onclick="handleDiceClick(8)">8</button>
+                <button class="dice-btn" onclick="handleDiceClick(9)">9</button>
+                <button class="dice-btn" onclick="handleDiceClick(10)">10</button>
+                <button class="dice-btn" onclick="handleDiceClick(11)">11</button>
+                <button class="dice-btn" onclick="handleDiceClick(12)">12</button>
+            </div>
+
+            <div id="hardWayPrompt" class="hard-way-prompt">
+                <p>是否为 Hard <span id="hardNumber"></span>？（两个骰子点数相同）</p>
+                <div class="hard-way-buttons">
+                    <button class="hard-btn hard-yes" onclick="recordRoll(true)">是 Hard</button>
+                    <button class="hard-btn hard-no" onclick="recordRoll(false)">不是</button>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="reset-btn" onclick="resetStats()">清零重新开始</button>
+            </div>
+        </div>
+
+        <div class="stats-table-container">
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>点数</th>
+                        <th>理论频率</th>
+                        <th>实际出现</th>
+                        <th>理论应出现</th>
+                        <th>偏差</th>
+                        <th class="secondary-text">理论概率</th>
+                        <th class="secondary-text">实际概率</th>
+                        <th class="secondary-text">概率偏差</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="legend">
+            <h3>📊 统计显著性说明（基于标准差的置信区间）</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color sig-normal"></div>
+                    <span><strong>正常范围</strong>（±2倍标准差内 = 95%置信度）</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color sig-warning"></div>
+                    <span><strong>有点偏离</strong>（±2～3倍标准差 = 95%～99.7%置信度）</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color sig-danger"></div>
+                    <span><strong>显著异常</strong>（超过±3倍标准差 = 超过99.7%置信度）</span>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; padding: 12px; background: white; border-left: 4px solid #1e3c72; font-size: 0.88em; line-height: 1.6;">
+                <h4 style="margin-bottom: 8px; color: #1e3c72; font-size: 1em;">📖 统计学原理速查</h4>
+                <p style="margin-bottom: 8px; color: #333;">
+                    <strong>标准差 (σ)</strong>：衡量数据偏离平均值的程度。公式：σ = √(n × p × (1-p))
+                    <br>其中 n = 总投掷次数，p = 理论概率
+                </p>
+                <p style="margin-bottom: 8px; color: #333;">
+                    <strong>置信区间与标准差的关系</strong>（正态分布）：
+                </p>
+                <ul style="margin-left: 20px; color: #555;">
+                    <li>±1个标准差内：68%的数据应在此范围（68%置信度）</li>
+                    <li>±2个标准差内：95%的数据应在此范围（95%置信度）← 🟢 本工具"正常"标准</li>
+                    <li>±3个标准差内：99.7%的数据应在此范围（99.7%置信度）← 🔴 超出即为"异常"</li>
+                </ul>
+                <p style="margin-top: 10px; color: #dc3545; font-weight: bold;">
+                    ⚠️ 实战意义：如果某个点数标记为🔴红色，意味着这个偏差在公平骰子下出现的概率＜0.3%（1000次中不到3次），极可能存在骰子偏差或其他非随机因素！
+                </p>
+            </div>
+
+            <div style="margin-top: 15px; padding: 12px; background: white; border-left: 4px solid #28a745; font-size: 0.88em; line-height: 1.6;">
+                <h4 style="margin-bottom: 8px; color: #28a745; font-size: 1em;">💰 下注建议逻辑（均值回归原则）</h4>
+                <p style="margin-bottom: 10px; color: #333;">
+                    本工具采用<strong>均值回归</strong>策略：长期来看，实际数据会向理论概率（95%置信区间）靠拢。
+                </p>
+                <ul style="margin-left: 20px; color: #555; margin-bottom: 10px;">
+                    <li><strong>💰 建议加注</strong>：某数字出现过少（负偏差且🔴红色） → 预期未来会增加以回归理论值</li>
+                    <li><strong>⚠️ 建议减注</strong>：某数字出现过多（正偏差且🔴红色） → 预期未来会减少以回归理论值</li>
+                    <li><strong>⚡ 可考虑加/减注</strong>：🟡黄色标记，偏差有统计意义但不够极端，谨慎参考</li>
+                    <li><strong>➡️ 正常下注</strong>：🟢绿色标记，偏差在正常波动范围内，按常规策略即可</li>
+                </ul>
+                <p style="color: #856404; background: #fff3cd; padding: 8px; border-radius: 4px;">
+                    <strong>⚡ 策略说明</strong>：此策略基于统计学原理，适用于长期博弈。短期内随机性仍然存在，建议结合自己的风险承受能力和资金管理策略使用。
+                </p>
+            </div>
+
+            <p style="margin-top: 12px; color: #666; font-size: 0.85em; padding: 8px; background: #fff3cd; border-radius: 4px;">
+                💡 <strong>使用建议</strong>：至少投掷100次后统计数据才有参考意义，超过300次更可靠。投掷次数越多，统计检验越准确。
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 骰子点数的理论概率数据
+        const DICE_PROBABILITIES = {
+            2: { ways: 1, probability: 1/36 },
+            3: { ways: 2, probability: 2/36 },
+            4: { ways: 3, probability: 3/36 },
+            5: { ways: 4, probability: 4/36 },
+            6: { ways: 5, probability: 5/36 },
+            7: { ways: 6, probability: 6/36 },
+            8: { ways: 5, probability: 5/36 },
+            9: { ways: 4, probability: 4/36 },
+            10: { ways: 3, probability: 3/36 },
+            11: { ways: 2, probability: 2/36 },
+            12: { ways: 1, probability: 1/36 }
+        };
+
+        // Hard Way 的理论概率都是 1/36
+        const HARD_PROBABILITY = 1/36;
+
+        // 按概率从大到小排序的点数列表
+        const SORTED_NUMBERS = [7, 6, 8, 5, 9, 4, 10, 3, 11, 2, 12];
+
+        // 数据存储
+        let stats = {
+            totalRolls: 0,
+            numbers: {},
+            hardWay: {}
+        };
+
+        // 当前等待确认的点数
+        let pendingNumber = null;
+
+        // 初始化数据
+        function initStats() {
+            for (let num = 2; num <= 12; num++) {
+                stats.numbers[num] = 0;
+            }
+            stats.hardWay = { 4: 0, 6: 0, 8: 0, 10: 0 };
+        }
+
+        // 从本地存储加载数据
+        function loadStats() {
+            const saved = localStorage.getItem('crapsStats');
+            if (saved) {
+                stats = JSON.parse(saved);
+            } else {
+                initStats();
+            }
+            updateDisplay();
+        }
+
+        // 保存数据到本地存储
+        function saveStats() {
+            localStorage.setItem('crapsStats', JSON.stringify(stats));
+        }
+
+        // 处理点数按钮点击
+        function handleDiceClick(number) {
+            // 检查是否可以是 Hard Way
+            if ([4, 6, 8, 10].includes(number)) {
+                pendingNumber = number;
+                document.getElementById('hardNumber').textContent = number;
+                document.getElementById('hardWayPrompt').classList.add('show');
+            } else {
+                pendingNumber = number;
+                recordRoll(false);
+            }
+        }
+
+        // 记录投掷结果
+        function recordRoll(isHard) {
+            if (pendingNumber === null) return;
+
+            stats.totalRolls++;
+            stats.numbers[pendingNumber]++;
+
+            if (isHard && [4, 6, 8, 10].includes(pendingNumber)) {
+                stats.hardWay[pendingNumber]++;
+            }
+
+            // 隐藏 Hard Way 提示
+            document.getElementById('hardWayPrompt').classList.remove('show');
+            pendingNumber = null;
+
+            saveStats();
+            updateDisplay();
+        }
+
+        // 计算标准差
+        function calculateStdDev(n, p) {
+            return Math.sqrt(n * p * (1 - p));
+        }
+
+        // 判断统计显著性
+        function getSignificanceLevel(actual, expected, stdDev) {
+            if (stdDev === 0) return 'normal';
+
+            const zScore = Math.abs(actual - expected) / stdDev;
+
+            if (zScore > 3) return 'danger';  // 超过3倍标准差
+            if (zScore > 2) return 'warning'; // 2-3倍标准差
+            return 'normal'; // 2倍标准差以内
+        }
+
+        // 获取下注建议（基于均值回归原则）
+        function getBettingAdvice(deviation, sigLevel) {
+            if (deviation === 0) {
+                return { text: '持平', icon: '' };
+            }
+
+            // 根据显著性级别和偏差方向给出建议
+            if (sigLevel === 'danger') {
+                // 红色：显著偏离，给出明确建议
+                if (deviation > 0) {
+                    return { text: '建议减注', icon: '⚠️', class: 'deviation-up' };
+                } else {
+                    return { text: '建议加注', icon: '💰', class: 'deviation-down' };
+                }
+            } else if (sigLevel === 'warning') {
+                // 黄色：轻微偏离，可以考虑
+                if (deviation > 0) {
+                    return { text: '可考虑减注', icon: '⚡', class: 'deviation-up' };
+                } else {
+                    return { text: '可考虑加注', icon: '⚡', class: 'deviation-down' };
+                }
+            } else {
+                // 绿色：正常范围，正常下注
+                if (deviation > 0) {
+                    return { text: '正常下注', icon: '➡️', class: 'deviation-neutral' };
+                } else {
+                    return { text: '正常下注', icon: '➡️', class: 'deviation-neutral' };
+                }
+            }
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            document.getElementById('totalRolls').textContent = stats.totalRolls;
+
+            const tbody = document.getElementById('statsTableBody');
+            tbody.innerHTML = '';
+
+            // 第一步：生成所有主要点数行（2-12）
+            SORTED_NUMBERS.forEach(num => {
+                const prob = DICE_PROBABILITIES[num].probability;
+                const actualCount = stats.numbers[num] || 0;
+                const expectedCount = stats.totalRolls * prob;
+                const deviation = actualCount - expectedCount;
+
+                const actualProb = stats.totalRolls > 0 ? (actualCount / stats.totalRolls) * 100 : 0;
+                const theoreticalProb = prob * 100;
+                const probDeviation = actualProb - theoreticalProb;
+
+                // 计算统计显著性
+                const stdDev = calculateStdDev(stats.totalRolls, prob);
+                const sigLevel = getSignificanceLevel(actualCount, expectedCount, stdDev);
+
+                // 获取下注建议
+                const advice = getBettingAdvice(deviation, sigLevel);
+
+                // 主行
+                const row = document.createElement('tr');
+                row.className = `sig-${sigLevel}`;
+                row.innerHTML = `
+                    <td class="number-cell">${num}</td>
+                    <td>每${Math.round(1/prob)}次出1次</td>
+                    <td><strong>${actualCount}</strong></td>
+                    <td>${Math.round(expectedCount)}</td>
+                    <td class="${advice.class}">
+                        ${deviation > 0 ? '+' : ''}${deviation.toFixed(0)}<br>
+                        <strong>${advice.icon} ${advice.text}</strong>
+                    </td>
+                    <td class="secondary-text">${theoreticalProb.toFixed(2)}%</td>
+                    <td class="secondary-text">${actualProb.toFixed(2)}%</td>
+                    <td class="secondary-text ${probDeviation > 0 ? 'deviation-up' : probDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
+                        ${probDeviation > 0 ? '+' : ''}${probDeviation.toFixed(2)}%
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // 第二步：在最底部生成所有 Hard Way 行
+            [4, 6, 8, 10].forEach(num => {
+                const hardActual = stats.hardWay[num] || 0;
+                const hardExpected = stats.totalRolls * HARD_PROBABILITY;
+                const hardDeviation = hardActual - hardExpected;
+
+                const hardActualProb = stats.totalRolls > 0 ? (hardActual / stats.totalRolls) * 100 : 0;
+                const hardTheoreticalProb = HARD_PROBABILITY * 100;
+                const hardProbDeviation = hardActualProb - hardTheoreticalProb;
+
+                // 计算 Hard Way 的统计显著性
+                const hardStdDev = calculateStdDev(stats.totalRolls, HARD_PROBABILITY);
+                const hardSigLevel = getSignificanceLevel(hardActual, hardExpected, hardStdDev);
+
+                // 获取 Hard Way 的下注建议
+                const hardAdvice = getBettingAdvice(hardDeviation, hardSigLevel);
+
+                const hardRow = document.createElement('tr');
+                hardRow.className = `hard-row sig-${hardSigLevel}`;
+                hardRow.innerHTML = `
+                    <td class="number-cell">Hard ${num}</td>
+                    <td>每${Math.round(1/HARD_PROBABILITY)}次出1次</td>
+                    <td><strong>${hardActual}</strong></td>
+                    <td>${Math.round(hardExpected)}</td>
+                    <td class="${hardAdvice.class}">
+                        ${hardDeviation > 0 ? '+' : ''}${hardDeviation.toFixed(0)}<br>
+                        <strong>${hardAdvice.icon} ${hardAdvice.text}</strong>
+                    </td>
+                    <td class="secondary-text">${hardTheoreticalProb.toFixed(2)}%</td>
+                    <td class="secondary-text">${hardActualProb.toFixed(2)}%</td>
+                    <td class="secondary-text ${hardProbDeviation > 0 ? 'deviation-up' : hardProbDeviation < 0 ? 'deviation-down' : 'deviation-neutral'}">
+                        ${hardProbDeviation > 0 ? '+' : ''}${hardProbDeviation.toFixed(2)}%
+                    </td>
+                `;
+                tbody.appendChild(hardRow);
+            });
+        }
+
+        // 重置统计
+        function resetStats() {
+            if (confirm('确定要清零所有数据吗？此操作不可恢复！')) {
+                stats.totalRolls = 0;
+                initStats();
+                saveStats();
+                updateDisplay();
+            }
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            loadStats();
+        };
+    </script>
+</body>
+</html>
